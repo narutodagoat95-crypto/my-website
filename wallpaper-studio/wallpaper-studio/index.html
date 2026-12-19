@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wallpaper Studio — make desktop backgrounds</title>
+  <meta name="description" content="Add images, arrange them on a desktop-sized canvas, apply filters, and download your own custom wallpaper." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- ── Top bar ─────────────────────────────────────────────── -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="4" width="19" height="14" rx="2.5" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9" r="1.8" fill="currentColor"/><path d="M3 16.5l5-5 3.5 3.5 3-3L21 17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div class="brand-text">
+          <strong>Wallpaper Studio</strong>
+          <span>Make your desktop yours</span>
+        </div>
+      </div>
+
+      <button id="addBtn" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Add images
+      </button>
+      <input id="fileInput" type="file" accept="image/*" multiple hidden />
+
+      <div class="topbar-group size-group">
+        <label for="presetSelect">Canvas</label>
+        <select id="presetSelect" class="select"></select>
+        <div class="custom-size" title="Custom resolution">
+          <input id="customW" type="number" min="320" max="7680" value="1920" aria-label="Width" />
+          <span>×</span>
+          <input id="customH" type="number" min="320" max="7680" value="1080" aria-label="Height" />
+          <button id="applySize" class="btn btn-mini" title="Apply custom size">Set</button>
+        </div>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="topbar-group">
+        <button id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)" disabled>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M9 7L4 12l5 5M4 12h9a6 6 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Shift+Z)" disabled>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M15 7l5 5-5 5M20 12h-9a6 6 0 0 0 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="helpBtn" class="btn btn-ghost" title="How to set your wallpaper">How to set</button>
+        <select id="exportFormat" class="select select-compact" title="Export format">
+          <option value="png">PNG</option>
+          <option value="jpg">JPG</option>
+        </select>
+        <button id="exportBtn" class="btn btn-accent">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Export
+        </button>
+      </div>
+    </header>
+
+    <!-- ── Workspace ───────────────────────────────────────────── -->
+    <main class="workspace">
+      <!-- Left panel -->
+      <aside class="panel panel-left">
+        <section class="panel-section">
+          <div class="section-head">
+            <h2>Layers</h2>
+            <span id="layerCount" class="pill">0</span>
+          </div>
+          <div id="layerList" class="layer-list"></div>
+          <button id="addBtn2" class="btn btn-ghost btn-wide">+ Add images</button>
+        </section>
+
+        <section class="panel-section">
+          <h2>Canvas background</h2>
+          <div class="segmented" id="bgMode">
+            <button data-mode="color" class="active">Solid</button>
+            <button data-mode="gradient">Gradient</button>
+          </div>
+          <div class="field-row">
+            <label>Primary</label>
+            <input type="color" id="bgColor1" value="#0b1020" />
+          </div>
+          <div class="field-row" id="bgColor2Row" hidden>
+            <label>Secondary</label>
+            <input type="color" id="bgColor2" value="#3b1d6e" />
+          </div>
+          <div class="field-row range-row" id="bgAngleRow" hidden>
+            <label>Angle <output id="bgAngleOut">135°</output></label>
+            <input type="range" id="bgAngle" min="0" max="360" value="135" />
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2>Arrange</h2>
+          <button id="tileBtn" class="btn btn-ghost btn-wide">Tile images in a grid</button>
+          <button id="clearBtn" class="btn btn-ghost btn-wide btn-danger-text">Clear canvas</button>
+        </section>
+      </aside>
+
+      <!-- Center stage -->
+      <section class="stage-wrap">
+        <div class="stage-toolbar">
+          <div class="tool-group">
+            <button id="zoomOut" class="icon-btn" title="Zoom out">−</button>
+            <span id="zoomLabel" class="zoom-label">100%</span>
+            <button id="zoomIn" class="icon-btn" title="Zoom in">+</button>
+            <button id="zoomFit" class="btn btn-mini" title="Fit to view">Fit</button>
+          </div>
+          <div class="hint">Drag to move · corners to resize · handle to rotate · arrow keys to nudge</div>
+        </div>
+
+        <div class="stage" id="stage">
+          <div class="canvas-shell" id="canvasShell">
+            <canvas id="canvas" width="1920" height="1080"></canvas>
+            <div class="empty-state" id="emptyState">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="4" width="19" height="14" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M3 17l5-5 3.5 3.5 3-3L21 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="9" r="1.6" fill="currentColor"/></svg>
+              </div>
+              <h3>Your canvas is ready</h3>
+              <p>Drop images anywhere here, or use <strong>Add images</strong> to start building your wallpaper.</p>
+              <button id="emptyAddBtn" class="btn btn-primary">Choose images</button>
+            </div>
+          </div>
+          <div class="drop-overlay" id="dropOverlay">Drop images to add them</div>
+        </div>
+
+        <div class="stage-footer">
+          <span id="statusRes">1920 × 1080</span>
+          <span class="dot">·</span>
+          <span id="statusSel">No layer selected</span>
+          <span class="spacer"></span>
+          <span class="shortcut">Ctrl+Z undo · Ctrl+D duplicate · Del remove</span>
+        </div>
+      </section>
+
+      <!-- Right panel / inspector -->
+      <aside class="panel panel-right">
+        <div class="section-head">
+          <h2>Inspector</h2>
+        </div>
+
+        <div id="inspectorEmpty" class="inspector-empty">
+          Select a layer on the canvas or in the Layers list to edit it here.
+        </div>
+
+        <div id="inspector" hidden>
+          <div class="selected-name" id="selName">Image</div>
+
+          <details class="group" open>
+            <summary>Transform</summary>
+            <div class="grid-2">
+              <div class="field"><label>X</label><input type="number" id="inX" /></div>
+              <div class="field"><label>Y</label><input type="number" id="inY" /></div>
+              <div class="field"><label>W</label><input type="number" id="inW" min="8" /></div>
+              <div class="field"><label>H</label><input type="number" id="inH" min="8" /></div>
+            </div>
+            <div class="field"><label>Rotation <output id="inRotOut">0°</output></label><input type="range" id="inRot" min="-180" max="180" value="0" /></div>
+            <div class="field"><label>Opacity <output id="inOpOut">100%</output></label><input type="range" id="inOp" min="0" max="100" value="100" /></div>
+          </details>
+
+          <details class="group" open>
+            <summary>Look &amp; filters</summary>
+            <div class="field"><label>Brightness <output id="fBrightnessOut">100%</output></label><input type="range" id="fBrightness" min="0" max="200" value="100" /></div>
+            <div class="field"><label>Contrast <output id="fContrastOut">100%</output></label><input type="range" id="fContrast" min="0" max="200" value="100" /></div>
+            <div class="field"><label>Saturation <output id="fSaturateOut">100%</output></label><input type="range" id="fSaturate" min="0" max="200" value="100" /></div>
+            <div class="field"><label>Blur <output id="fBlurOut">0px</output></label><input type="range" id="fBlur" min="0" max="40" value="0" /></div>
+            <div class="field"><label>Hue <output id="fHueOut">0°</output></label><input type="range" id="fHue" min="-180" max="180" value="0" /></div>
+            <div class="field"><label>Grayscale <output id="fGrayscaleOut">0%</output></label><input type="range" id="fGrayscale" min="0" max="100" value="0" /></div>
+            <div class="field"><label>Sepia <output id="fSepiaOut">0%</output></label><input type="range" id="fSepia" min="0" max="100" value="0" /></div>
+            <div class="field">
+              <label>Blend mode</label>
+              <select id="inBlend" class="select select-full">
+                <option value="source-over">Normal</option>
+                <option value="multiply">Multiply</option>
+                <option value="screen">Screen</option>
+                <option value="overlay">Overlay</option>
+                <option value="darken">Darken</option>
+                <option value="lighten">Lighten</option>
+                <option value="soft-light">Soft light</option>
+                <option value="hard-light">Hard light</option>
+                <option value="luminosity">Luminosity</option>
+                <option value="color-dodge">Color dodge</option>
+              </select>
+            </div>
+          </details>
+
+          <div class="actions">
+            <button id="actFit" class="btn btn-ghost btn-wide">Fit inside canvas</button>
+            <button id="actFill" class="btn btn-ghost btn-wide">Fill (cover) canvas</button>
+            <button id="actCenter" class="btn btn-ghost btn-wide">Center on canvas</button>
+            <button id="actBack" class="btn btn-ghost btn-wide">Set as background</button>
+            <div class="action-row">
+              <button id="actDup" class="btn btn-ghost">Duplicate</button>
+              <button id="actDel" class="btn btn-ghost btn-danger-text">Delete</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Help modal -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" data-close aria-label="Close">×</button>
+      <h2 id="modalTitle">Put it on your desktop</h2>
+      <p>Export your wallpaper, then set it as your background. Browsers can't change your desktop directly, so it takes one quick step:</p>
+      <div class="steps">
+        <div><strong>Windows 11</strong><span>Right-click the downloaded image → <em>Set as desktop background</em>.</span></div>
+        <div><strong>Windows 10</strong><span>Settings → Personalization → Background → <em>Browse</em> and pick the file.</span></div>
+        <div><strong>macOS</strong><span>System Settings → Wallpaper → <em>Add Photo</em> and choose the file.</span></div>
+      </div>
+      <p class="modal-note">Tip: match the canvas size to your screen's resolution for a crisp, uncropped fit.</p>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

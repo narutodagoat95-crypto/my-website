@@ -1,0 +1,13 @@
+# Web server
+fastapi>=0.110
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9
+
+# Image handling
+Pillow>=10.0
+numpy>=1.24
++ opencv-python-headless>=4.9
+
+# Optional AI fallback runtime (PyTorch) is installed separately by run.bat /
+# setup.bat from the CPU wheel index. The bundled engine in engine/ works
+# without it. Edit those scripts to drop the --index-url flag for a CUDA build.

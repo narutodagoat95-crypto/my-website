@@ -1,0 +1,10 @@
+.venv/
+models/
+!models/bgremove/
+!models/bgremove/u2netp.onnx
+__pycache__/
+*.py[cod]
+*.part
+.DS_Store
+venv/ 
+__pycache__/ 

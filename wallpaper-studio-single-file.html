@@ -1,0 +1,1452 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wallpaper Studio — make desktop backgrounds</title>
+  <meta name="description" content="Add images, arrange them on a desktop-sized canvas, apply filters, and download your own custom wallpaper." />
+  <style>
+/* Wallpaper Studio — dark, modern UI */
+:root {
+  --bg: #0a0c12;
+  --bg-elev: #11141d;
+  --panel: #141824;
+  --panel-2: #1a1f2d;
+  --line: #272e3f;
+  --line-soft: #202637;
+  --text: #e8ebf5;
+  --muted: #8e97ad;
+  --muted-2: #646d82;
+  --accent: #8b6cff;
+  --accent-2: #29d3e0;
+  --danger: #ff6b81;
+  --radius: 12px;
+  --shadow: 0 12px 40px rgba(0, 0, 0, .45);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { width: 18px; height: 18px; display: block; }
+
+.app { display: flex; flex-direction: column; height: 100vh; }
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background .16s, border-color .16s, transform .08s, opacity .16s;
+}
+.btn:hover { background: #232a3c; border-color: #35405a; }
+.btn:active { transform: translateY(1px); }
+.btn svg { width: 16px; height: 16px; }
+.btn-primary { background: linear-gradient(135deg, var(--accent), #6a4ff0); border-color: transparent; color: #fff; }
+.btn-primary:hover { background: linear-gradient(135deg, #9a7dff, #7a60ff); border-color: transparent; }
+.btn-accent { background: linear-gradient(135deg, var(--accent-2), #1aa7c4); border-color: transparent; color: #04252c; }
+.btn-accent:hover { filter: brightness(1.08); border-color: transparent; }
+.btn-ghost { background: transparent; }
+.btn-ghost:hover { background: var(--panel-2); }
+.btn-wide { width: 100%; margin-top: 8px; }
+.btn-mini { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+.btn-fit { border-color: rgba(139,108,255,.5); color: #cfc4ff; background: rgba(139,108,255,.12); }
+.btn-fit:hover { border-color: var(--accent); background: rgba(139,108,255,.2); }
+.btn-fit svg { width: 14px; height: 14px; }
+.check-row { display: flex; align-items: center; gap: 8px; margin: 10px 2px; cursor: pointer; }
+.check-row input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+.btn-danger-text { color: var(--danger); }
+.btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; padding: 0;
+  border: 1px solid var(--line); background: var(--panel-2);
+  border-radius: 8px; color: var(--text); font-size: 17px;
+  transition: background .16s, border-color .16s;
+}
+.icon-btn:hover:not(:disabled) { background: #232a3c; border-color: #35405a; }
+.icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+.select {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 9px;
+  outline: none;
+}
+.select:focus { border-color: var(--accent); }
+.select-compact { padding: 6px 8px; font-size: 12px; }
+.select-full { width: 100%; }
+
+input[type="number"], input[type="text"] {
+  background: #0e121b;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 8px;
+  width: 100%;
+  outline: none;
+}
+input[type="number"]:focus { border-color: var(--accent); }
+
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 4px; border-radius: 4px;
+  background: #30384d; outline: none; margin: 6px 0;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); border: 2px solid #e9e5ff;
+  cursor: pointer; box-shadow: 0 0 0 3px rgba(139, 108, 255, .18);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--accent); border: 2px solid #e9e5ff; cursor: pointer;
+}
+input[type="color"] {
+  -webkit-appearance: none; appearance: none;
+  width: 38px; height: 28px; padding: 0; border: 1px solid var(--line);
+  border-radius: 7px; background: none; cursor: pointer;
+}
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
+
+label { color: var(--muted); font-size: 12px; }
+output { color: var(--text); font-variant-numeric: tabular-nums; float: right; }
+
+/* ── Top bar ─────────────────────────────────────────────── */
+.topbar {
+  display: flex; align-items: center; gap: 14px;
+  padding: 11px 16px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 10px; margin-right: 6px; }
+.brand-mark {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 4px 16px rgba(139, 108, 255, .35);
+}
+.brand-mark svg { width: 22px; height: 22px; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+.brand-text strong { font-size: 14px; letter-spacing: .2px; }
+.brand-text span { font-size: 11px; color: var(--muted-2); }
+.topbar-group { display: flex; align-items: center; gap: 8px; }
+.spacer { flex: 1; }
+.size-group { padding-left: 14px; border-left: 1px solid var(--line); }
+.custom-size { display: flex; align-items: center; gap: 5px; }
+.custom-size input { width: 62px; }
+.custom-size span { color: var(--muted-2); }
+
+/* ── Workspace layout ────────────────────────────────────── */
+.workspace {
+  flex: 1; min-height: 0;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr) 292px;
+}
+.panel {
+  background: var(--panel);
+  overflow-y: auto;
+  min-height: 0;
+}
+.panel-left { border-right: 1px solid var(--line); }
+.panel-right { border-left: 1px solid var(--line); padding: 14px; }
+.panel-section { padding: 16px 14px; border-bottom: 1px solid var(--line-soft); }
+.panel h2 { margin: 0 0 12px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { margin: 0; }
+.pill { background: var(--panel-2); border: 1px solid var(--line); border-radius: 20px; padding: 1px 8px; font-size: 11px; color: var(--muted); }
+
+/* Layer list */
+.layer-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+.layer-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px; border-radius: 9px;
+  border: 1px solid var(--line-soft); background: var(--panel-2);
+  cursor: pointer; transition: border-color .14s, background .14s;
+}
+.layer-item:hover { border-color: #3a4460; }
+.layer-item.selected { border-color: var(--accent); background: #221d3c; }
+.layer-thumb {
+  width: 38px; height: 38px; flex: none; border-radius: 6px;
+  background: #0c0f17 center/cover no-repeat; border: 1px solid var(--line);
+}
+.layer-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.layer-tools { display: flex; gap: 2px; }
+.mini-btn {
+  width: 24px; height: 24px; border: none; background: transparent; color: var(--muted);
+  border-radius: 6px; display: grid; place-items: center; font-size: 13px; padding: 0;
+}
+.mini-btn:hover { background: #30384d; color: var(--text); }
+.mini-btn.active { color: var(--accent); }
+.list-empty { color: var(--muted-2); font-size: 12px; padding: 8px 2px; }
+
+.segmented { display: flex; gap: 4px; background: #0e121b; padding: 4px; border-radius: 9px; margin-bottom: 14px; }
+.segmented button { flex: 1; border: none; background: transparent; color: var(--muted); padding: 6px; border-radius: 6px; font-size: 12px; }
+.segmented button.active { background: var(--panel-2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.field-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; }
+.range-row { display: block; }
+.range-row label { display: block; }
+
+/* ── Stage ───────────────────────────────────────────────── */
+.stage-wrap { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #0b0e15; }
+.stage-toolbar {
+  display: flex; align-items: center; gap: 14px;
+  padding: 8px 14px; border-bottom: 1px solid var(--line-soft); flex: none;
+}
+.tool-group { display: flex; align-items: center; gap: 6px; }
+.zoom-label { width: 46px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+.hint { color: var(--muted-2); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.stage {
+  position: relative; flex: 1; min-height: 0; overflow: auto;
+  display: flex; align-items: center; justify-content: center;
+  padding: 26px;
+  background-color: #0c0f16;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(139,108,255,.08), transparent 55%),
+    linear-gradient(#161b27 1px, transparent 1px),
+    linear-gradient(90deg, #161b27 1px, transparent 1px);
+  background-size: auto, 28px 28px, 28px 28px;
+}
+.canvas-shell {
+  position: relative; margin: auto; line-height: 0;
+  box-shadow: 0 18px 60px rgba(0,0,0,.55), 0 0 0 1px #333c52;
+  flex: none;
+}
+canvas { display: block; background: #000; touch-action: none; cursor: default; }
+
+.empty-state {
+  position: absolute; inset: 0; line-height: 1.5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; text-align: center; padding: 24px; pointer-events: none;
+}
+.empty-state > * { pointer-events: auto; }
+.empty-icon {
+  width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center;
+  background: rgba(139,108,255,.14); color: var(--accent);
+  border: 1px solid rgba(139,108,255,.35); margin-bottom: 4px;
+}
+.empty-icon svg { width: 30px; height: 30px; }
+.empty-state h3 { margin: 0; font-size: 17px; }
+.empty-state p { margin: 0; color: var(--muted); max-width: 340px; font-size: 12.5px; }
+.empty-state .btn { margin-top: 6px; }
+
+.drop-overlay {
+  position: absolute; inset: 14px; display: none; place-items: center;
+  border: 2px dashed var(--accent); border-radius: 14px;
+  background: rgba(139,108,255,.12); color: #d9d1ff; font-size: 16px; font-weight: 600;
+  pointer-events: none; z-index: 3;
+}
+.stage.dragover .drop-overlay { display: grid; }
+
+.stage-footer {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 14px; border-top: 1px solid var(--line-soft); flex: none;
+  color: var(--muted-2); font-size: 11.5px; background: var(--bg-elev);
+}
+.stage-footer .dot { opacity: .5; }
+.shortcut { opacity: .8; }
+
+/* ── Inspector ───────────────────────────────────────────── */
+.inspector-empty { color: var(--muted-2); font-size: 12.5px; line-height: 1.6; padding: 10px 2px; }
+.selected-name { font-weight: 700; margin-bottom: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group { border-top: 1px solid var(--line-soft); padding: 10px 0; }
+.group summary { cursor: pointer; font-weight: 600; font-size: 12px; margin-bottom: 8px; list-style: none; }
+.group summary::-webkit-details-marker { display: none; }
+.group summary::before { content: "▸"; color: var(--muted); margin-right: 6px; display: inline-block; transition: transform .15s; }
+.group[open] summary::before { transform: rotate(90deg); }
+.field { margin: 9px 0; }
+.field label { display: block; margin-bottom: 2px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.actions { margin-top: 12px; }
+.action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.action-row .btn { margin: 0; }
+
+/* ── Toast & modal ───────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 16px);
+  background: #1d2433; border: 1px solid var(--line); color: var(--text);
+  padding: 10px 16px; border-radius: 10px; box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50;
+  font-size: 12.5px;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; }
+.modal[hidden] { display: none; }
+.modal-backdrop { position: absolute; inset: 0; background: rgba(4,6,11,.72); backdrop-filter: blur(3px); }
+.modal-card {
+  position: relative; width: min(460px, calc(100vw - 32px));
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  padding: 26px; box-shadow: var(--shadow);
+}
+.modal-card h2 { margin: 0 0 10px; font-size: 19px; }
+.modal-card p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.modal-close {
+  position: absolute; top: 12px; right: 14px; border: none; background: transparent;
+  color: var(--muted); font-size: 24px; line-height: 1;
+}
+.modal-close:hover { color: var(--text); }
+.steps { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+.steps div { background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; }
+.steps strong { display: block; font-size: 12px; margin-bottom: 2px; }
+.steps span { color: var(--muted); font-size: 12px; }
+.modal-note { font-size: 12px !important; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2c3446; border-radius: 8px; border: 2px solid var(--panel); }
+::-webkit-scrollbar-thumb:hover { background: #3b465e; }
+
+/* Responsive */
+@media (max-width: 1120px) {
+  .workspace { grid-template-columns: 210px minmax(0, 1fr) 250px; }
+  .hint { display: none; }
+}
+@media (max-width: 1000px) {
+  .topbar { flex-wrap: wrap; row-gap: 8px; }
+  .brand-text span { display: none; }
+}
+@media (max-width: 760px) {
+  body { overflow: auto; }
+  .app { height: auto; min-height: 100vh; }
+  .topbar { flex-wrap: wrap; }
+  .workspace { display: flex; flex-direction: column; }
+  .panel { overflow: visible; }
+  .panel-left, .panel-right { border: none; border-bottom: 1px solid var(--line); }
+  .stage { min-height: 60vh; }
+  .brand-text span, .size-group { display: none; }
+}
+
+</style>
+</head>
+<body>
+  <div class="app">
+    <!-- ── Top bar ─────────────────────────────────────────────── -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="4" width="19" height="14" rx="2.5" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9" r="1.8" fill="currentColor"/><path d="M3 16.5l5-5 3.5 3.5 3-3L21 17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div class="brand-text">
+          <strong>Wallpaper Studio</strong>
+          <span>Make your desktop yours</span>
+        </div>
+      </div>
+
+      <button id="addBtn" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Add images
+      </button>
+      <input id="fileInput" type="file" accept="image/*" multiple hidden />
+
+      <div class="topbar-group size-group">
+        <label for="presetSelect">Canvas</label>
+        <select id="presetSelect" class="select"></select>
+        <div class="custom-size" title="Custom resolution">
+          <input id="customW" type="number" min="320" max="7680" value="1920" aria-label="Width" />
+          <span>×</span>
+          <input id="customH" type="number" min="320" max="7680" value="1080" aria-label="Height" />
+          <button id="applySize" class="btn btn-mini" title="Apply custom size">Set</button>
+        </div>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="topbar-group">
+        <button id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)" disabled>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M9 7L4 12l5 5M4 12h9a6 6 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Shift+Z)" disabled>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M15 7l5 5-5 5M20 12h-9a6 6 0 0 0 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="helpBtn" class="btn btn-ghost" title="How to set your wallpaper">How to set</button>
+        <select id="exportFormat" class="select select-compact" title="Export format">
+          <option value="png">PNG</option>
+          <option value="jpg">JPG</option>
+        </select>
+        <button id="exportBtn" class="btn btn-accent">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Export
+        </button>
+      </div>
+    </header>
+
+    <!-- ── Workspace ───────────────────────────────────────────── -->
+    <main class="workspace">
+      <!-- Left panel -->
+      <aside class="panel panel-left">
+        <section class="panel-section">
+          <div class="section-head">
+            <h2>Layers</h2>
+            <span id="layerCount" class="pill">0</span>
+          </div>
+          <div id="layerList" class="layer-list"></div>
+          <button id="addBtn2" class="btn btn-ghost btn-wide">+ Add images</button>
+        </section>
+
+        <section class="panel-section">
+          <h2>Canvas background</h2>
+          <div class="segmented" id="bgMode">
+            <button data-mode="color" class="active">Solid</button>
+            <button data-mode="gradient">Gradient</button>
+          </div>
+          <div class="field-row">
+            <label>Primary</label>
+            <input type="color" id="bgColor1" value="#0b1020" />
+          </div>
+          <div class="field-row" id="bgColor2Row" hidden>
+            <label>Secondary</label>
+            <input type="color" id="bgColor2" value="#3b1d6e" />
+          </div>
+          <div class="field-row range-row" id="bgAngleRow" hidden>
+            <label>Angle <output id="bgAngleOut">135°</output></label>
+            <input type="range" id="bgAngle" min="0" max="360" value="135" />
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2>Arrange</h2>
+          <button id="arrangeFitBtn" class="btn btn-ghost btn-wide">Auto-fit selected to canvas</button>
+          <label class="check-row"><input type="checkbox" id="autoFitNew" /> Auto-fit images when added</label>
+          <button id="tileBtn" class="btn btn-ghost btn-wide">Tile images in a grid</button>
+          <button id="clearBtn" class="btn btn-ghost btn-wide btn-danger-text">Clear canvas</button>
+        </section>
+      </aside>
+
+      <!-- Center stage -->
+      <section class="stage-wrap">
+        <div class="stage-toolbar">
+          <div class="tool-group">
+            <button id="zoomOut" class="icon-btn" title="Zoom out">−</button>
+            <span id="zoomLabel" class="zoom-label">100%</span>
+            <button id="zoomIn" class="icon-btn" title="Zoom in">+</button>
+            <button id="zoomFit" class="btn btn-mini" title="Fit to view">Fit</button>
+          </div>
+          <button id="autoFitBtn" class="btn btn-mini btn-fit" title="Make the selected image as large as possible without leaving the canvas (F)">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Auto-fit image
+          </button>
+          <div class="hint">Drag to move · corners to resize · handle to rotate · arrow keys to nudge</div>
+        </div>
+
+        <div class="stage" id="stage">
+          <div class="canvas-shell" id="canvasShell">
+            <canvas id="canvas" width="1920" height="1080"></canvas>
+            <div class="empty-state" id="emptyState">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="4" width="19" height="14" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M3 17l5-5 3.5 3.5 3-3L21 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="9" r="1.6" fill="currentColor"/></svg>
+              </div>
+              <h3>Your canvas is ready</h3>
+              <p>Drop images anywhere here, or use <strong>Add images</strong> to start building your wallpaper.</p>
+              <button id="emptyAddBtn" class="btn btn-primary">Choose images</button>
+            </div>
+          </div>
+          <div class="drop-overlay" id="dropOverlay">Drop images to add them</div>
+        </div>
+
+        <div class="stage-footer">
+          <span id="statusRes">1920 × 1080</span>
+          <span class="dot">·</span>
+          <span id="statusSel">No layer selected</span>
+          <span class="spacer"></span>
+          <span class="shortcut">F auto-fit · Ctrl+Z undo · Ctrl+D duplicate · Del remove</span>
+        </div>
+      </section>
+
+      <!-- Right panel / inspector -->
+      <aside class="panel panel-right">
+        <div class="section-head">
+          <h2>Inspector</h2>
+        </div>
+
+        <div id="inspectorEmpty" class="inspector-empty">
+          Select a layer on the canvas or in the Layers list to edit it here.
+        </div>
+
+        <div id="inspector" hidden>
+          <div class="selected-name" id="selName">Image</div>
+
+          <details class="group" open>
+            <summary>Transform</summary>
+            <div class="grid-2">
+              <div class="field"><label>X</label><input type="number" id="inX" /></div>
+              <div class="field"><label>Y</label><input type="number" id="inY" /></div>
+              <div class="field"><label>W</label><input type="number" id="inW" min="8" /></div>
+              <div class="field"><label>H</label><input type="number" id="inH" min="8" /></div>
+            </div>
+            <div class="field"><label>Rotation <output id="inRotOut">0°</output></label><input type="range" id="inRot" min="-180" max="180" value="0" /></div>
+            <div class="field"><label>Opacity <output id="inOpOut">100%</output></label><input type="range" id="inOp" min="0" max="100" value="100" /></div>
+          </details>
+
+          <details class="group" open>
+            <summary>Look &amp; filters</summary>
+            <div class="field"><label>Brightness <output id="fBrightnessOut">100%</output></label><input type="range" id="fBrightness" min="0" max="200" value="100" /></div>
+            <div class="field"><label>Contrast <output id="fContrastOut">100%</output></label><input type="range" id="fContrast" min="0" max="200" value="100" /></div>
+            <div class="field"><label>Saturation <output id="fSaturateOut">100%</output></label><input type="range" id="fSaturate" min="0" max="200" value="100" /></div>
+            <div class="field"><label>Blur <output id="fBlurOut">0px</output></label><input type="range" id="fBlur" min="0" max="40" value="0" /></div>
+            <div class="field"><label>Hue <output id="fHueOut">0°</output></label><input type="range" id="fHue" min="-180" max="180" value="0" /></div>
+            <div class="field"><label>Grayscale <output id="fGrayscaleOut">0%</output></label><input type="range" id="fGrayscale" min="0" max="100" value="0" /></div>
+            <div class="field"><label>Sepia <output id="fSepiaOut">0%</output></label><input type="range" id="fSepia" min="0" max="100" value="0" /></div>
+            <div class="field">
+              <label>Blend mode</label>
+              <select id="inBlend" class="select select-full">
+                <option value="source-over">Normal</option>
+                <option value="multiply">Multiply</option>
+                <option value="screen">Screen</option>
+                <option value="overlay">Overlay</option>
+                <option value="darken">Darken</option>
+                <option value="lighten">Lighten</option>
+                <option value="soft-light">Soft light</option>
+                <option value="hard-light">Hard light</option>
+                <option value="luminosity">Luminosity</option>
+                <option value="color-dodge">Color dodge</option>
+              </select>
+            </div>
+          </details>
+
+          <div class="actions">
+            <button id="actFit" class="btn btn-ghost btn-wide">Fit inside canvas</button>
+            <button id="actFill" class="btn btn-ghost btn-wide">Fill (cover) canvas</button>
+            <button id="actCenter" class="btn btn-ghost btn-wide">Center on canvas</button>
+            <button id="actBack" class="btn btn-ghost btn-wide">Set as background</button>
+            <div class="action-row">
+              <button id="actDup" class="btn btn-ghost">Duplicate</button>
+              <button id="actDel" class="btn btn-ghost btn-danger-text">Delete</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Help modal -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" data-close aria-label="Close">×</button>
+      <h2 id="modalTitle">Put it on your desktop</h2>
+      <p>Export your wallpaper, then set it as your background. Browsers can't change your desktop directly, so it takes one quick step:</p>
+      <div class="steps">
+        <div><strong>Windows 11</strong><span>Right-click the downloaded image → <em>Set as desktop background</em>.</span></div>
+        <div><strong>Windows 10</strong><span>Settings → Personalization → Background → <em>Browse</em> and pick the file.</span></div>
+        <div><strong>macOS</strong><span>System Settings → Wallpaper → <em>Add Photo</em> and choose the file.</span></div>
+      </div>
+      <p class="modal-note">Tip: match the canvas size to your screen's resolution for a crisp, uncropped fit.</p>
+    </div>
+  </div>
+
+  <script>
+/* Wallpaper Studio — a fully client-side wallpaper composer.
+   Images stay on your machine; everything is drawn with the Canvas 2D API. */
+(() => {
+  'use strict';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+
+  const PRESETS = [
+    ['1920 × 1080  ·  Full HD', 1920, 1080],
+    ['2560 × 1440  ·  QHD', 2560, 1440],
+    ['3840 × 2160  ·  4K UHD', 3840, 2160],
+    ['1366 × 768   ·  Laptop', 1366, 768],
+    ['1440 × 900   ·  MacBook', 1440, 900],
+    ['3440 × 1440  ·  Ultrawide', 3440, 1440],
+    ['1080 × 1920  ·  Portrait', 1080, 1920],
+  ];
+
+  const FILTER_DEFAULTS = {
+    brightness: 100, contrast: 100, saturate: 100,
+    blur: 0, hue: 0, grayscale: 0, sepia: 0,
+  };
+
+  const state = {
+    width: 1920,
+    height: 1080,
+    bg: { mode: 'color', c1: '#0b1020', c2: '#3b1d6e', angle: 135 },
+    layers: [],
+    selectedId: null,
+    zoomFactor: 1,
+  };
+
+  let idSeq = 1;
+  const canvas = $('#canvas');
+  const ctx = canvas.getContext('2d');
+  const selected = () => state.layers.find(l => l.id === state.selectedId) || null;
+
+  /* ── Toast ─────────────────────────────────────────────── */
+  let toastTimer;
+  function toast(message) {
+    const el = $('#toast');
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  /* ── Drawing ───────────────────────────────────────────── */
+  function filterString(f) {
+    return [
+      `brightness(${f.brightness}%)`, `contrast(${f.contrast}%)`,
+      `saturate(${f.saturate}%)`, `blur(${f.blur}px)`,
+      `hue-rotate(${f.hue}deg)`, `grayscale(${f.grayscale}%)`,
+      `sepia(${f.sepia}%)`,
+    ].join(' ');
+  }
+
+  function drawBackground(c, w, h, bg) {
+    if (bg.mode === 'gradient') {
+      const rad = bg.angle * Math.PI / 180;
+      const len = (w + h) / 2;
+      const cx = w / 2, cy = h / 2;
+      const dx = Math.cos(rad) * len, dy = Math.sin(rad) * len;
+      const grad = c.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
+      grad.addColorStop(0, bg.c1);
+      grad.addColorStop(1, bg.c2);
+      c.fillStyle = grad;
+    } else {
+      c.fillStyle = bg.c1;
+    }
+    c.fillRect(0, 0, w, h);
+  }
+
+  function drawScene(c, layers, w, h, bg) {
+    drawBackground(c, w, h, bg);
+    for (const l of layers) {
+      if (!l.visible) continue;
+      c.save();
+      c.globalAlpha = l.opacity;
+      c.globalCompositeOperation = l.blend;
+      c.filter = filterString(l.filters);
+      c.translate(l.cx, l.cy);
+      c.rotate(l.rot);
+      c.drawImage(l.img, -l.w / 2, -l.h / 2, l.w, l.h);
+      c.restore();
+    }
+    c.filter = 'none';
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  function canvasScale() {
+    const rect = canvas.getBoundingClientRect();
+    return rect.width ? canvas.width / rect.width : 1;
+  }
+
+  function localToWorld(l, lx, ly) {
+    const c = Math.cos(l.rot), s = Math.sin(l.rot);
+    return { x: l.cx + lx * c - ly * s, y: l.cy + lx * s + ly * c };
+  }
+  function worldToLocal(l, px, py) {
+    const dx = px - l.cx, dy = py - l.cy;
+    const c = Math.cos(l.rot), s = Math.sin(l.rot);
+    return { x: dx * c + dy * s, y: -dx * s + dy * c };
+  }
+
+  const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+
+  function rotateHandlePos(l, z) {
+    return localToWorld(l, 0, -l.h / 2 - 28 * z);
+  }
+
+  function drawSelection(c, l, z) {
+    c.save();
+    c.lineWidth = 1.5 * z;
+    c.strokeStyle = '#8b6cff';
+    c.fillStyle = '#ffffff';
+
+    // bounding box
+    c.setLineDash([6 * z, 4 * z]);
+    c.beginPath();
+    CORNERS.forEach(([sx, sy], i) => {
+      const p = localToWorld(l, sx * l.w / 2, sy * l.h / 2);
+      i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y);
+    });
+    c.closePath();
+    c.stroke();
+    c.setLineDash([]);
+
+    // corner handles
+    const hs = 6 * z;
+    for (const [sx, sy] of CORNERS) {
+      const p = localToWorld(l, sx * l.w / 2, sy * l.h / 2);
+      c.fillRect(p.x - hs, p.y - hs, hs * 2, hs * 2);
+      c.strokeRect(p.x - hs, p.y - hs, hs * 2, hs * 2);
+    }
+
+    // rotation handle
+    const top = localToWorld(l, 0, -l.h / 2);
+    const handle = rotateHandlePos(l, z);
+    c.beginPath();
+    c.moveTo(top.x, top.y);
+    c.lineTo(handle.x, handle.y);
+    c.stroke();
+    c.beginPath();
+    c.arc(handle.x, handle.y, 6 * z, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+
+  function renderCanvas() {
+    drawScene(ctx, state.layers, state.width, state.height, state.bg);
+    const l = selected();
+    if (l) drawSelection(ctx, l, canvasScale());
+    updateStatus();
+  }
+
+  /* ── Layer helpers ─────────────────────────────────────── */
+  function makeLayer(img, name, index) {
+    const s = Math.min(
+      (state.width * 0.62) / img.width,
+      (state.height * 0.62) / img.height,
+      2
+    );
+    const w = img.width * s, h = img.height * s;
+    return {
+      id: idSeq++, name, img, src: img.src,
+      cx: state.width / 2 + (index % 5) * 24 - 48,
+      cy: state.height / 2 + (index % 5) * 24 - 48,
+      w, h, rot: 0, opacity: 1, blend: 'source-over',
+      visible: true, locked: false,
+      filters: { ...FILTER_DEFAULTS },
+    };
+  }
+
+  function select(id) {
+    if (state.selectedId === id) return;
+    state.selectedId = id;
+    renderLayerList();
+    syncInspector();
+    renderCanvas();
+  }
+
+  function addImages(files) {
+    const images = [...files].filter(f => f.type.startsWith('image/'));
+    if (!images.length) { toast('No image files found'); return; }
+    let remaining = images.length;
+    let added = 0;
+
+    images.forEach((file, index) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const layer = makeLayer(img, file.name || `Image ${index + 1}`, index);
+          if ($('#autoFitNew').checked) fitLayerToCanvas(layer, 'fit');
+          state.layers.push(layer);
+          added++;
+          if (--remaining === 0) {
+            state.selectedId = state.layers[state.layers.length - 1].id;
+            commit();
+            renderAll();
+            toast(`Added ${added} image${added === 1 ? '' : 's'}`);
+          }
+        };
+        img.onerror = () => {
+          if (--remaining === 0) { commit(); renderAll(); }
+          toast(`Could not read ${file.name}`);
+        };
+        img.src = reader.result;
+      };
+      reader.onerror = () => {
+        if (--remaining === 0) { commit(); renderAll(); }
+        toast(`Could not read ${file.name}`);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function deleteLayer(id) {
+    state.layers = state.layers.filter(l => l.id !== id);
+    if (state.selectedId === id) state.selectedId = null;
+    commit();
+    renderAll();
+    toast('Layer removed');
+  }
+
+  function duplicateLayer() {
+    const l = selected();
+    if (!l) return;
+    const copy = {
+      ...l, id: idSeq++, name: `${l.name} copy`,
+      cx: l.cx + 32, cy: l.cy + 32,
+      filters: { ...l.filters },
+    };
+    state.layers.push(copy);
+    state.selectedId = copy.id;
+    commit();
+    renderAll();
+  }
+
+  function setAsBackground() {
+    const l = selected();
+    if (!l) return;
+    const s = Math.max(state.width / l.img.width, state.height / l.img.height);
+    l.w = l.img.width * s;
+    l.h = l.img.height * s;
+    l.cx = state.width / 2;
+    l.cy = state.height / 2;
+    l.rot = 0;
+    state.layers = state.layers.filter(x => x.id !== l.id);
+    state.layers.unshift(l);
+    commit();
+    renderAll();
+    toast('Image set as background layer');
+  }
+
+  function fitLayerToCanvas(l, mode) {
+    // 'fit' = largest size that stays entirely inside the canvas;
+    // 'fill' = cover the whole canvas, cropping any overflow.
+    const s = mode === 'fill'
+      ? Math.max(state.width / l.img.width, state.height / l.img.height)
+      : Math.min(state.width / l.img.width, state.height / l.img.height);
+    l.w = l.img.width * s;
+    l.h = l.img.height * s;
+    l.cx = state.width / 2;
+    l.cy = state.height / 2;
+    l.rot = 0;
+  }
+
+  function fitSelected(mode) {
+    const l = selected();
+    if (!l) { toast('Select an image first'); return; }
+    fitLayerToCanvas(l, mode);
+    commit();
+    syncInspector();
+    renderCanvas();
+    toast(mode === 'fill' ? 'Image fills the canvas' : 'Image auto-fit to canvas');
+  }
+
+  function centerSelected() {
+    const l = selected();
+    if (!l) return;
+    l.cx = state.width / 2;
+    l.cy = state.height / 2;
+    commit();
+    syncInspector();
+    renderCanvas();
+  }
+
+  function tileLayers() {
+    const items = state.layers.filter(l => l.visible && !l.locked);
+    if (items.length < 2) { toast('Add at least two unlocked images to tile'); return; }
+    const cols = Math.ceil(Math.sqrt(items.length));
+    const rows = Math.ceil(items.length / cols);
+    const pad = Math.min(state.width, state.height) * 0.012;
+    const cellW = (state.width - pad * (cols + 1)) / cols;
+    const cellH = (state.height - pad * (rows + 1)) / rows;
+    items.forEach((l, i) => {
+      const col = i % cols, row = Math.floor(i / cols);
+      const s = Math.min(cellW / l.img.width, cellH / l.img.height);
+      l.w = l.img.width * s;
+      l.h = l.img.height * s;
+      l.cx = pad + cellW / 2 + col * (cellW + pad);
+      l.cy = pad + cellH / 2 + row * (cellH + pad);
+      l.rot = 0;
+    });
+    commit();
+    syncInspector();
+    renderCanvas();
+    toast(`Tiled ${items.length} images`);
+  }
+
+  /* ── Layer list UI ─────────────────────────────────────── */
+  function renderLayerList() {
+    const list = $('#layerList');
+    list.innerHTML = '';
+    $('#layerCount').textContent = state.layers.length;
+
+    if (!state.layers.length) {
+      const empty = document.createElement('div');
+      empty.className = 'list-empty';
+      empty.textContent = 'No images yet. Add some to start.';
+      list.appendChild(empty);
+      return;
+    }
+
+    // show topmost layers first
+    [...state.layers].reverse().forEach(l => {
+      const item = document.createElement('div');
+      item.className = 'layer-item' + (l.id === state.selectedId ? ' selected' : '');
+
+      const thumb = document.createElement('div');
+      thumb.className = 'layer-thumb';
+      thumb.style.backgroundImage = `url("${l.src}")`;
+
+      const name = document.createElement('div');
+      name.className = 'layer-name';
+      name.textContent = l.name;
+
+      const tools = document.createElement('div');
+      tools.className = 'layer-tools';
+
+      const eye = document.createElement('button');
+      eye.className = 'mini-btn' + (l.visible ? ' active' : '');
+      eye.title = l.visible ? 'Hide layer' : 'Show layer';
+      eye.textContent = l.visible ? '◉' : '○';
+      eye.addEventListener('click', e => {
+        e.stopPropagation();
+        l.visible = !l.visible; commit(); renderLayerList(); renderCanvas();
+      });
+
+      const lock = document.createElement('button');
+      lock.className = 'mini-btn' + (l.locked ? ' active' : '');
+      lock.title = l.locked ? 'Unlock layer' : 'Lock layer';
+      lock.textContent = l.locked ? '🔒' : '🔓';
+      lock.addEventListener('click', e => {
+        e.stopPropagation();
+        l.locked = !l.locked; commit(); renderLayerList(); renderCanvas();
+      });
+
+      const del = document.createElement('button');
+      del.className = 'mini-btn';
+      del.title = 'Delete layer';
+      del.textContent = '×';
+      del.addEventListener('click', e => {
+        e.stopPropagation(); deleteLayer(l.id);
+      });
+
+      tools.append(eye, lock, del);
+      item.append(thumb, name, tools);
+      item.addEventListener('click', () => select(l.id));
+      list.appendChild(item);
+    });
+  }
+
+  /* ── Inspector ─────────────────────────────────────────── */
+  function syncInspector() {
+    const l = selected();
+    $('#inspectorEmpty').hidden = !!l;
+    $('#inspector').hidden = !l;
+    if (!l) return;
+
+    $('#selName').textContent = l.name;
+    $('#inX').value = Math.round(l.cx - l.w / 2);
+    $('#inY').value = Math.round(l.cy - l.h / 2);
+    $('#inW').value = Math.round(l.w);
+    $('#inH').value = Math.round(l.h);
+
+    const rot = Math.round(l.rot * 180 / Math.PI);
+    $('#inRot').value = rot; $('#inRotOut').textContent = `${rot}°`;
+    const op = Math.round(l.opacity * 100);
+    $('#inOp').value = op; $('#inOpOut').textContent = `${op}%`;
+
+    const ranges = [
+      ['fBrightness', 'fBrightnessOut', 'brightness', v => `${v}%`],
+      ['fContrast', 'fContrastOut', 'contrast', v => `${v}%`],
+      ['fSaturate', 'fSaturateOut', 'saturate', v => `${v}%`],
+      ['fBlur', 'fBlurOut', 'blur', v => `${v}px`],
+      ['fHue', 'fHueOut', 'hue', v => `${v}°`],
+      ['fGrayscale', 'fGrayscaleOut', 'grayscale', v => `${v}%`],
+      ['fSepia', 'fSepiaOut', 'sepia', v => `${v}%`],
+    ];
+    for (const [id, outId, key, fmt] of ranges) {
+      const v = l.filters[key];
+      $(`#${id}`).value = v;
+      $(`#${outId}`).textContent = fmt(v);
+    }
+    $('#inBlend').value = l.blend;
+  }
+
+  function bindInspector() {
+    const transform = [
+      ['inX', l => l.cx = +$('#inX').value + l.w / 2],
+      ['inY', l => l.cy = +$('#inY').value + l.h / 2],
+      ['inW', l => l.w = Math.max(8, +$('#inW').value)],
+      ['inH', l => l.h = Math.max(8, +$('#inH').value)],
+    ];
+    for (const [id, apply] of transform) {
+      const el = $(`#${id}`);
+      el.addEventListener('input', () => {
+        const l = selected(); if (!l || l.locked) return;
+        apply(l); renderCanvas();
+      });
+      el.addEventListener('change', () => {
+        const l = selected(); if (!l) return;
+        commit(); syncInspector();
+      });
+    }
+
+    function bindRange(id, outId, apply, fmt) {
+      const el = $(`#${id}`), out = $(`#${outId}`);
+      el.addEventListener('input', () => {
+        const l = selected(); if (!l) return;
+        const v = +el.value;
+        apply(l, v);
+        out.textContent = fmt(v);
+        renderCanvas();
+      });
+      el.addEventListener('change', () => commit());
+    }
+
+    bindRange('inRot', 'inRotOut', (l, v) => l.rot = v * Math.PI / 180, v => `${v}°`);
+    bindRange('inOp', 'inOpOut', (l, v) => l.opacity = v / 100, v => `${v}%`);
+    bindRange('fBrightness', 'fBrightnessOut', (l, v) => l.filters.brightness = v, v => `${v}%`);
+    bindRange('fContrast', 'fContrastOut', (l, v) => l.filters.contrast = v, v => `${v}%`);
+    bindRange('fSaturate', 'fSaturateOut', (l, v) => l.filters.saturate = v, v => `${v}%`);
+    bindRange('fBlur', 'fBlurOut', (l, v) => l.filters.blur = v, v => `${v}px`);
+    bindRange('fHue', 'fHueOut', (l, v) => l.filters.hue = v, v => `${v}°`);
+    bindRange('fGrayscale', 'fGrayscaleOut', (l, v) => l.filters.grayscale = v, v => `${v}%`);
+    bindRange('fSepia', 'fSepiaOut', (l, v) => l.filters.sepia = v, v => `${v}%`);
+
+    $('#inBlend').addEventListener('change', e => {
+      const l = selected(); if (!l) return;
+      l.blend = e.target.value; commit();
+    });
+
+    $('#actFit').addEventListener('click', () => fitSelected('fit'));
+    $('#actFill').addEventListener('click', () => fitSelected('fill'));
+    $('#actCenter').addEventListener('click', centerSelected);
+    $('#actBack').addEventListener('click', setAsBackground);
+    $('#actDup').addEventListener('click', duplicateLayer);
+    $('#actDel').addEventListener('click', () => {
+      const l = selected(); if (l) deleteLayer(l.id);
+    });
+  }
+
+  /* ── Pointer interaction ───────────────────────────────── */
+  let drag = null;
+
+  function pointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * canvas.width / rect.width,
+      y: (e.clientY - rect.top) * canvas.height / rect.height,
+    };
+  }
+
+  function hitLayer(l, p) {
+    const q = worldToLocal(l, p.x, p.y);
+    return Math.abs(q.x) <= l.w / 2 && Math.abs(q.y) <= l.h / 2;
+  }
+
+  function capturePointer(e) {
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* harmless in some browsers */ }
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    const p = pointerPos(e);
+    const z = canvasScale();
+    const l = selected();
+
+    if (l) {
+      // rotation handle
+      const rh = rotateHandlePos(l, z);
+      if (Math.hypot(p.x - rh.x, p.y - rh.y) <= 11 * z) {
+        drag = { type: 'rotate', layer: l };
+        capturePointer(e);
+        e.preventDefault();
+        return;
+      }
+      // corner resize handles
+      for (const [sx, sy] of CORNERS) {
+        const h = localToWorld(l, sx * l.w / 2, sy * l.h / 2);
+        if (Math.hypot(p.x - h.x, p.y - h.y) <= 11 * z) {
+          drag = {
+            type: 'resize', layer: l, sx, sy,
+            // Anchor must stay at the same point on screen for the whole drag.
+            // Store it in world coords; a local-space point drifts as the
+            // layer's center and size change during each pointermove.
+            oppWorld: localToWorld(l, -sx * l.w / 2, -sy * l.h / 2),
+            aspect: l.w / l.h,
+          };
+          capturePointer(e);
+          e.preventDefault();
+          return;
+        }
+      }
+    }
+
+    for (let i = state.layers.length - 1; i >= 0; i--) {
+      const layer = state.layers[i];
+      if (!layer.visible) continue;
+      if (hitLayer(layer, p)) {
+        select(layer.id);
+        if (!layer.locked) {
+          drag = { type: 'move', layer, dx: p.x - layer.cx, dy: p.y - layer.cy };
+          capturePointer(e);
+        }
+        e.preventDefault();
+        return;
+      }
+    }
+    select(null);
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) {
+      // Show what's grabbable before the user clicks.
+      const p = pointerPos(e);
+      const z = canvasScale();
+      const l = selected();
+      let cursor = 'default';
+      if (l) {
+        const rh = rotateHandlePos(l, z);
+        if (Math.hypot(p.x - rh.x, p.y - rh.y) <= 11 * z) {
+          cursor = 'grab';
+        } else {
+          for (const [sx, sy] of CORNERS) {
+            const h = localToWorld(l, sx * l.w / 2, sy * l.h / 2);
+            if (Math.hypot(p.x - h.x, p.y - h.y) <= 11 * z) {
+              cursor = sx === sy ? 'nwse-resize' : 'nesw-resize';
+              break;
+            }
+          }
+          if (cursor === 'default' && hitLayer(l, p)) cursor = 'move';
+        }
+      }
+      canvas.style.cursor = cursor;
+      return;
+    }
+    const p = pointerPos(e);
+    const l = drag.layer;
+
+    if (drag.type === 'move') {
+      l.cx = p.x - drag.dx;
+      l.cy = p.y - drag.dy;
+    } else if (drag.type === 'rotate') {
+      let deg = Math.atan2(p.y - l.cy, p.x - l.cx) * 180 / Math.PI + 90;
+      if (e.shiftKey) deg = Math.round(deg / 15) * 15;
+      deg = ((deg + 180) % 360 + 360) % 360 - 180;
+      l.rot = deg * Math.PI / 180;
+    } else if (drag.type === 'resize') {
+      const q = worldToLocal(l, p.x, p.y);
+      const opp = worldToLocal(l, drag.oppWorld.x, drag.oppWorld.y);
+      // Distance from the fixed opposite corner to the dragged corner is the
+      // full width/height — not a half.
+      let nw = Math.max(8, Math.abs(q.x - opp.x));
+      let nh = Math.max(8, Math.abs(q.y - opp.y));
+      if (e.shiftKey) {
+        if (nw / nh > drag.aspect) nh = nw / drag.aspect;
+        else nw = nh * drag.aspect;
+      }
+      const corner = {
+        x: opp.x + Math.sign(q.x - opp.x || drag.sx) * nw,
+        y: opp.y + Math.sign(q.y - opp.y || drag.sy) * nh,
+      };
+      const midLocal = {
+        x: (opp.x + corner.x) / 2,
+        y: (opp.y + corner.y) / 2,
+      };
+      const world = localToWorld(l, midLocal.x, midLocal.y);
+      l.cx = world.x; l.cy = world.y;
+      l.w = nw; l.h = nh;
+    }
+
+    syncInspector();
+    renderCanvas();
+  });
+
+  function endDrag() {
+    if (!drag) return;
+    drag = null;
+    commit();
+    syncInspector();
+    renderLayerList();
+    renderCanvas();
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  /* ── Background controls ───────────────────────────────── */
+  function syncBackgroundUI() {
+    const gradient = state.bg.mode === 'gradient';
+    $('#bgColor2Row').hidden = !gradient;
+    $('#bgAngleRow').hidden = !gradient;
+    $$('#bgMode button').forEach(b => b.classList.toggle('active', b.dataset.mode === state.bg.mode));
+    $('#bgColor1').value = state.bg.c1;
+    $('#bgColor2').value = state.bg.c2;
+    $('#bgAngle').value = state.bg.angle;
+    $('#bgAngleOut').textContent = `${state.bg.angle}°`;
+  }
+
+  function bindBackground() {
+    $$('#bgMode button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.bg.mode = btn.dataset.mode;
+        syncBackgroundUI(); renderCanvas(); commit();
+      });
+    });
+    $('#bgColor1').addEventListener('input', e => { state.bg.c1 = e.target.value; renderCanvas(); });
+    $('#bgColor1').addEventListener('change', commit);
+    $('#bgColor2').addEventListener('input', e => { state.bg.c2 = e.target.value; renderCanvas(); });
+    $('#bgColor2').addEventListener('change', commit);
+    $('#bgAngle').addEventListener('input', e => {
+      state.bg.angle = +e.target.value;
+      $('#bgAngleOut').textContent = `${state.bg.angle}°`;
+      renderCanvas();
+    });
+    $('#bgAngle').addEventListener('change', commit);
+  }
+
+  /* ── Resolution & zoom ─────────────────────────────────── */
+  function applyResolution() {
+    canvas.width = state.width;
+    canvas.height = state.height;
+    $('#customW').value = state.width;
+    $('#customH').value = state.height;
+    $('#statusRes').textContent = `${state.width} × ${state.height}`;
+    fitCanvas();
+    commit();
+  }
+
+  function bindResolution() {
+    const select = $('#presetSelect');
+    PRESETS.forEach((p, i) => {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = p[0];
+      select.appendChild(opt);
+    });
+    const custom = document.createElement('option');
+    custom.value = 'custom';
+    custom.textContent = 'Custom size';
+    select.appendChild(custom);
+
+    select.addEventListener('change', () => {
+      if (select.value === 'custom') return;
+      const p = PRESETS[+select.value];
+      state.width = p[1]; state.height = p[2];
+      applyResolution();
+    });
+    $('#applySize').addEventListener('click', () => {
+      state.width = clamp(Math.round(+$('#customW').value) || 1920, 320, 7680);
+      state.height = clamp(Math.round(+$('#customH').value) || 1080, 320, 7680);
+      select.value = 'custom';
+      applyResolution();
+      toast(`Canvas set to ${state.width} × ${state.height}`);
+    });
+
+    $('#zoomIn').addEventListener('click', () => { state.zoomFactor = clamp(state.zoomFactor * 1.25, .25, 5); fitCanvas(); });
+    $('#zoomOut').addEventListener('click', () => { state.zoomFactor = clamp(state.zoomFactor / 1.25, .25, 5); fitCanvas(); });
+    $('#zoomFit').addEventListener('click', () => { state.zoomFactor = 1; fitCanvas(); });
+    window.addEventListener('resize', fitCanvas);
+  }
+
+  function fitCanvas() {
+    const stage = $('#stage');
+    const availW = Math.max(120, stage.clientWidth - 56);
+    const availH = Math.max(120, stage.clientHeight - 56);
+    const fit = Math.min(availW / state.width, availH / state.height);
+    const displayW = Math.max(60, state.width * fit * state.zoomFactor);
+    canvas.style.width = `${displayW}px`;
+    canvas.style.height = `${displayW * state.height / state.width}px`;
+    $('#zoomLabel').textContent = `${Math.round(displayW / state.width * 100)}%`;
+    renderCanvas();
+  }
+
+  function updateStatus() {
+    $('#statusSel').textContent = selected()
+      ? `Selected: ${selected().name}`
+      : `${state.layers.length} layer${state.layers.length === 1 ? '' : 's'}`;
+  }
+
+  /* ── History ───────────────────────────────────────────── */
+  let history = [];
+  let historyIndex = -1;
+
+  function snapshot() {
+    return {
+      width: state.width, height: state.height,
+      bg: { ...state.bg },
+      selectedId: state.selectedId,
+      layers: state.layers.map(l => ({ ...l, filters: { ...l.filters } })),
+    };
+  }
+
+  function cloneLayer(l) { return { ...l, filters: { ...l.filters } }; }
+
+  function restore(s) {
+    state.width = s.width; state.height = s.height;
+    state.bg = { ...s.bg };
+    state.layers = s.layers.map(cloneLayer);
+    state.selectedId = s.selectedId && state.layers.some(l => l.id === s.selectedId)
+      ? s.selectedId : null;
+    canvas.width = s.width; canvas.height = s.height;
+    $('#customW').value = s.width; $('#customH').value = s.height;
+    $('#statusRes').textContent = `${s.width} × ${s.height}`;
+    syncBackgroundUI();
+    fitCanvas();
+    renderAll();
+  }
+
+  function commit() {
+    history = history.slice(0, historyIndex + 1);
+    history.push(snapshot());
+    if (history.length > 80) history.shift();
+    historyIndex = history.length - 1;
+    updateHistoryButtons();
+  }
+
+  function undo() {
+    if (historyIndex <= 0) return;
+    restore(history[--historyIndex]);
+    updateHistoryButtons();
+  }
+  function redo() {
+    if (historyIndex >= history.length - 1) return;
+    restore(history[++historyIndex]);
+    updateHistoryButtons();
+  }
+  function updateHistoryButtons() {
+    $('#undoBtn').disabled = historyIndex <= 0;
+    $('#redoBtn').disabled = historyIndex >= history.length - 1;
+  }
+
+  /* ── Export ────────────────────────────────────────────── */
+  function exportImage() {
+    const out = document.createElement('canvas');
+    out.width = state.width;
+    out.height = state.height;
+    drawScene(out.getContext('2d'), state.layers, state.width, state.height, state.bg);
+
+    const format = $('#exportFormat').value;
+    const type = format === 'png' ? 'image/png' : 'image/jpeg';
+    const ext = format === 'png' ? 'png' : 'jpg';
+    out.toBlob(blob => {
+      if (!blob) { toast('Export failed'); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `wallpaper-${state.width}x${state.height}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast('Wallpaper saved');
+    }, type, 0.94);
+  }
+
+  /* ── File input & drag/drop ────────────────────────────── */
+  function bindFiles() {
+    const input = $('#fileInput');
+    $('#addBtn').addEventListener('click', () => input.click());
+    $('#addBtn2').addEventListener('click', () => input.click());
+    $('#emptyAddBtn').addEventListener('click', () => input.click());
+    input.addEventListener('change', () => {
+      addImages(input.files);
+      input.value = '';
+    });
+
+    // prevent the browser from opening files dropped outside the stage
+    document.addEventListener('dragover', e => e.preventDefault());
+    document.addEventListener('drop', e => e.preventDefault());
+
+    const stage = $('#stage');
+    let depth = 0;
+    stage.addEventListener('dragenter', e => {
+      e.preventDefault(); depth++; stage.classList.add('dragover');
+    });
+    stage.addEventListener('dragover', e => e.preventDefault());
+    stage.addEventListener('dragleave', e => {
+      e.preventDefault(); if (--depth <= 0) { depth = 0; stage.classList.remove('dragover'); }
+    });
+    stage.addEventListener('drop', e => {
+      e.preventDefault(); depth = 0; stage.classList.remove('dragover');
+      if (e.dataTransfer?.files?.length) addImages(e.dataTransfer.files);
+    });
+  }
+
+  /* ── Keyboard & misc UI ────────────────────────────────── */
+  function bindKeys() {
+    document.addEventListener('keydown', e => {
+      const modal = $('#modal');
+      if (!modal.hidden && e.key === 'Escape') { modal.hidden = true; return; }
+
+      const tag = document.activeElement?.tagName;
+      const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+      const key = e.key.toLowerCase();
+
+      if ((e.ctrlKey || e.metaKey) && key === 'z') {
+        e.preventDefault();
+        e.shiftKey ? redo() : undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && key === 'd') {
+        e.preventDefault(); duplicateLayer(); return;
+      }
+      if (typing) return;
+
+      const l = selected();
+      if (e.key === 'Escape') { select(null); }
+      else if (key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault(); fitSelected('fit');
+      }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && l) {
+        e.preventDefault(); deleteLayer(l.id);
+      } else if (l && !l.locked && e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        const step = (e.shiftKey ? 10 : 1) * canvasScale();
+        if (e.key === 'ArrowLeft') l.cx -= step;
+        if (e.key === 'ArrowRight') l.cx += step;
+        if (e.key === 'ArrowUp') l.cy -= step;
+        if (e.key === 'ArrowDown') l.cy += step;
+        syncInspector(); renderCanvas(); commit();
+      }
+    });
+
+    $('#helpBtn').addEventListener('click', () => { $('#modal').hidden = false; });
+    $$('#modal [data-close]').forEach(el => el.addEventListener('click', () => { $('#modal').hidden = true; }));
+    $('#clearBtn').addEventListener('click', () => {
+      if (!state.layers.length) return;
+      state.layers = []; state.selectedId = null;
+      commit(); renderAll(); toast('Canvas cleared — Ctrl+Z to undo');
+    });
+    $('#autoFitBtn').addEventListener('click', () => fitSelected('fit'));
+    $('#arrangeFitBtn').addEventListener('click', () => fitSelected('fit'));
+    $('#tileBtn').addEventListener('click', tileLayers);
+    $('#exportBtn').addEventListener('click', exportImage);
+    $('#undoBtn').addEventListener('click', undo);
+    $('#redoBtn').addEventListener('click', redo);
+  }
+
+  function renderAll() {
+    renderLayerList();
+    syncInspector();
+    syncBackgroundUI();
+    $('#emptyState').hidden = state.layers.length > 0;
+    renderCanvas();
+  }
+
+  /* ── Init ──────────────────────────────────────────────── */
+  bindInspector();
+  bindBackground();
+  bindResolution();
+  bindFiles();
+  bindKeys();
+  commit();
+  renderAll();
+  fitCanvas();
+})();
+
+</script>
+</body>
+</html>
